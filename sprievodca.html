@@ -1,0 +1,51 @@
+<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>RomoVia – panel sprievodcu</title>
+<style>
+:root{--bg:#FAFAF8;--card:#fff;--fg:#1A1A1A;--mut:#5C5C5C;--acc:#C13A28;--soft:#F8ECE9;--line:#DDD9D4;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#111110;--card:#1C1B19;--fg:#E8E6E3;--mut:#A09D98;--acc:#E0705C;--soft:#2A1C18;--line:#3A3733;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}body{font:16px/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:24px 16px 64px}
+main{max-width:680px;margin:auto}h1,h2{font-family:Georgia,serif}h1{font-size:26px}h1 em{color:var(--acc)}h2{font-size:21px;margin:40px 0 14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+label{display:block;font-size:14px;color:var(--mut)}input,select{display:block;width:100%;margin-top:4px;padding:12px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line)}
+input[type=checkbox]{display:inline;width:20px;height:20px;margin:0 8px 0 0;vertical-align:-4px}
+button{font:inherit;font-weight:500;padding:11px 20px;border:1px solid var(--line);background:none;color:var(--fg);cursor:pointer}button.p{background:#C13A28;border-color:#C13A28;color:#fff}button:disabled{opacity:.5}
+form{display:grid;gap:14px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);padding:16px;margin-bottom:10px}.card.new{border-left:4px solid var(--acc)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px}.mut{color:var(--mut);font-size:14px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.msg{background:var(--soft);color:var(--acc);padding:12px;margin:16px 0}.msg:empty{display:none}a{color:var(--acc)}.note{white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head><body><main>
+<header><h1>Romo<em>Via</em> · panel</h1><button id="out" hidden>Odhlásiť</button></header>
+<div class="msg" id="msg" role="alert"></div><div id="app"></div></main>
+<script src="config.js"></script><script>
+const $=id=>document.getElementById(id),CFG=window.ROMOVIA||{},BASE=(CFG.url||'').replace(/\/$/,'');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EXP={basic:'Prechádzka osadou',food:'Spoločná večera',overnight:'Noc v osade'},DAYS=['nedeľa','pondelok','utorok','streda','štvrtok','piatok','sobota'];
+const day=s=>{const[y,m,d]=s.split('-').map(Number);return`${DAYS[new Date(y,m-1,d).getDay()]} ${d}. ${m}. ${y}`};
+let ses=null,data=null;try{ses=JSON.parse(sessionStorage.getItem('rv'))}catch(e){}
+function save(s){ses=s;try{s?sessionStorage.setItem('rv',JSON.stringify(s)):sessionStorage.removeItem('rv')}catch(e){}}
+async function post(path,body,tok){let r;try{r=await fetch(BASE+path,{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify(body)})}catch(e){throw new Error('Nepodarilo sa spojiť so serverom.')}
+ const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}return{ok:r.ok,status:r.status,d}}
+async function api(fn,args){let r=await post('/rest/v1/rpc/'+fn,args||{},ses.a);
+ if(r.status===401){const n=await post('/auth/v1/token?grant_type=refresh_token',{refresh_token:ses.r});if(!n.ok){save(null);login();throw new Error('Prihlásenie vypršalo. Prihláste sa znova.')}
+  save({a:n.d.access_token,r:n.d.refresh_token});r=await post('/rest/v1/rpc/'+fn,args||{},ses.a)}
+ if(!r.ok)throw new Error(r.d&&r.d.code==='P0001'?r.d.message:'Niečo sa pokazilo. Skúste to znova.');return r.d}
+async function run(f){$('msg').textContent='';try{await f()}catch(e){$('msg').textContent=e.message}}
+function login(){$('out').hidden=true;$('app').innerHTML=`<form id="lf" style="margin-top:32px;max-width:360px"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Heslo<input id="pw" type="password" autocomplete="current-password" required></label><button class="p">Prihlásiť sa</button></form>`;
+ $('lf').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await post('/auth/v1/token?grant_type=password',{email:$('em').value.trim(),password:$('pw').value});if(!r.ok)throw new Error('Nesprávny e-mail alebo heslo.');save({a:r.d.access_token,r:r.d.refresh_token});await load()})}}
+async function load(){data=await api('panel_data');draw()}
+function draw(){$('out').hidden=false;const many=data.guides.length>1,gn=id=>(data.guides.find(g=>g.id===id)||{}).name||'';const now=new Date(),iso=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+ $('app').innerHTML=`<h2>Rezervácie</h2>${data.bookings.map(b=>{const mail=`mailto:${encodeURIComponent(b.email)}?subject=${encodeURIComponent('RomoVia – potvrdenie termínu')}&body=${encodeURIComponent(`Dobrý deň,\n\npotvrdzujem váš termín: ${EXP[b.experience]}, ${day(b.day)} o ${b.time}, počet hostí: ${b.guests}, cena ${b.price} € (platba na mieste).\n\nTeším sa na vás.\n${gn(b.guide_id)}`)}`;
+ return`<div class="card ${b.status}"><div class="line"><strong>${day(b.day)}, ${b.time}</strong><span class="mut">${b.status==='new'?'čaká na potvrdenie':'potvrdené'}</span></div>
+ <div>${EXP[b.experience]} · ${b.guests} os. · ${b.price} €${many?' · '+esc(gn(b.guide_id)):''}</div><div class="mut">č. ${b.id} · ${esc(b.name)} · <a href="tel:${esc(b.phone.replace(/[^+\d]/g,''))}">${esc(b.phone)}</a> · ${esc(b.email)}</div>${b.note?`<div class="note mut">„${esc(b.note)}“</div>`:''}
+ <div class="acts">${b.status==='new'?`<button class="p" data-ok="${b.id}">Potvrdiť</button>`:`<a href="${esc(mail)}"><button type="button">Napísať potvrdenie e-mailom</button></a>`}<button data-no="${b.id}">Zrušiť</button></div></div>`}).join('')||'<p class="mut">Zatiaľ žiadne.</p>'}
+ <h2>Kedy môžem</h2><form id="wf">${many?`<label>Sprievodca<select id="wg">${data.guides.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></label>`:''}
+ <div class="row"><label>Deň<input id="wd" type="date" min="${iso}" required></label><label>Od<input id="wa" type="time" value="09:00" required></label><label>Do<input id="wb" type="time" value="17:00" required></label></div>
+ <label><input id="wn" type="checkbox">Môžem hostiť aj cez noc (príchod o 16:00)</label><div><button class="p">Pridať čas</button></div></form><div style="margin-top:20px">
+ ${data.windows.map(w=>`<div class="card line"><div><strong>${day(w.day)}</strong><br>${w.from} – ${w.to}${w.overnight?' · aj noc':''}${many?' · '+esc(gn(w.guide_id)):''}</div><button data-del="${w.id}">Zmazať</button></div>`).join('')||'<p class="mut">Nemáte zadaný žiadny čas, hostia si vás nemôžu rezervovať.</p>'}</div>`;
+ $('wf').onsubmit=e=>{e.preventDefault();run(async()=>{await api('add_window',{p_guide:many?+$('wg').value:data.guides[0].id,p_day:$('wd').value,p_from:$('wa').value,p_to:$('wb').value,p_overnight:$('wn').checked});await load()})}}
+$('app').onclick=e=>{const t=e.target.dataset;if(t.ok)run(async()=>{await api('set_booking_status',{p_id:+t.ok,p_status:'confirmed'});await load()});
+ if(t.no&&confirm('Naozaj zrušiť rezerváciu? Hosťovi to treba oznámiť zvlášť.'))run(async()=>{await api('set_booking_status',{p_id:+t.no,p_status:'cancelled'});await load()});
+ if(t.del)run(async()=>{await api('delete_window',{p_id:+t.del});await load()})};
+$('out').onclick=()=>{save(null);login()};
+if(!CFG.url||!CFG.key)$('msg').textContent='Databáza ešte nie je pripojená. Vyplňte config.js.';else if(ses)run(load);else login();
+</script></body></html>

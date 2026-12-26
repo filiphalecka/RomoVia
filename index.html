@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta name="robots" content="noindex"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>RomoVia</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap">
@@ -267,6 +267,10 @@ body::before {
 .cal-day.selected { background: var(--fg); color: var(--bg); font-weight: 600; }
 .cal-day.today { outline: 2px solid var(--fg); outline-offset: -2px; }
 .cal-day.empty { cursor: default; }
+.cal-day.free { font-weight: 600; color: var(--accent); }
+.cal-day.free.selected { color: var(--bg); }
+.msg { margin-top: 16px; padding: 14px; background: var(--accent-soft); color: var(--accent); font-size: 14px; line-height: 1.6; }
+.btn:disabled { opacity: 0.5; cursor: default; }
 
 /* ── TIME SLOTS ── */
 .time-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 20px; }
@@ -399,7 +403,11 @@ textarea.form-input { resize: vertical; }
   .dt-grid { grid-template-columns: 1fr; }
   .time-grid { grid-template-columns: repeat(3, 1fr); }
   .nav-links { gap: 2px; }
-  .nav-link { font-size: 12px; padding: 6px 8px; }
+  .nav { padding: 0 12px; }
+  .nav-logo { font-size: 17px; }
+  .nav-links { gap: 0; }
+  .nav-link { font-size: 12px; padding: 6px 5px; }
+  .nav-link.active::after { left: 5px; right: 5px; }
   .hero { min-height: auto; padding: 100px 0 60px; }
   .exp-item { flex-direction: column; gap: 8px; }
   .exp-num { font-size: 24px; }
@@ -494,8 +502,9 @@ textarea.form-input { resize: vertical; }
   </footer>
 </div>
 
+<script src="config.js"></script>
 <script>
-const GUIDES = [
+let GUIDES = [
   {id:1,name:"Maroš",bio:"Poznám tu každý dom a každého v ňom. Cestou vám zahrám, naučím vás pár rómskych slov a poviem veci, o ktorých sa bežne nehovorí.",specialty:"Hudba a príbehy"},
   {id:2,name:"Erika",bio:"Moja stará mama ma naučila variť skôr, než som vedela čítať. Uvarím vám niečo, čo v žiadnom menu nenájdete — a budete jesť s nami pri stole.",specialty:"Tradičná kuchyňa"},
   {id:3,name:"Tibor",bio:"Polovicu domov v osade som staval alebo opravoval. Ukážem vám, čo znamená postaviť si život z toho, čo máte — a prečo nás to drží pokope.",specialty:"História osady"}
@@ -523,12 +532,11 @@ function getPerPerson(exp, guests) {
 function calcTotal(exp, guests) { return getPerPerson(exp, guests) * guests; }
 
 const MONTHS_SK = ["Január","Február","Marec","Apríl","Máj","Jún","Júl","August","September","Október","November","December"];
-const DAYS_SK = ["Ne","Po","Ut","St","Št","Pi","So"];
-const TIME_SLOTS = ["9:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00"];
+const DAYS_SK = ["Po","Ut","St","Št","Pi","So","Ne"];
 
 let state = {
   selectedExp: null, selectedGuide: null, selectedDate: null, selectedTime: null,
-  guests: 2, calMonth: new Date().getMonth(), calYear: new Date().getFullYear(),
+  guests: 2, calMonth: new Date().getMonth(), calYear: new Date().getFullYear(), starts: null, busy: false, error: "", result: null,
   bookingStep: 0, formName: "", formEmail: "", formPhone: "", formNote: ""
 };
 
@@ -566,7 +574,7 @@ function showSection(name) {
 }
 
 function goHome() {
-  Object.assign(state, { selectedExp:null, selectedGuide:null, selectedDate:null, selectedTime:null, guests:2, bookingStep:0, formName:"", formEmail:"", formPhone:"", formNote:"" });
+  Object.assign(state, { selectedExp:null, selectedGuide:null, selectedDate:null, selectedTime:null, starts:null, error:"", result:null, guests:2, bookingStep:0, formName:"", formEmail:"", formPhone:"", formNote:"" });
   showSection('home');
 }
 
@@ -602,267 +610,202 @@ function renderExperiences() {
   } else { stopsArea.innerHTML = ''; }
 }
 
-function selectExp(id) { state.selectedExp = id; renderExperiences(); }
 function startBooking() { state.bookingStep = 1; showSection('booking'); }
 
-function renderGuidesPage() {
-  document.getElementById('guide-list-home').innerHTML = GUIDES.map(g => `
-    <div class="guide-item" onclick="selectGuideAndBook(${g.id})">
-      <div class="guide-initial">${g.name[0]}</div>
-      <div class="guide-body">
-        <div class="guide-name">${g.name}</div>
-        <div class="guide-spec">${g.specialty}</div>
-        <div class="guide-bio">${g.bio}</div>
-      </div>
-    </div>
-  `).join('');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG = window.ROMOVIA || {};
+const READY = !!(CFG.url && CFG.key);
+const pad = n => String(n).padStart(2, '0');
+
+async function api(fn, args) {
+  let res;
+  try {
+    res = await fetch(`${CFG.url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
+      method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {})
+    });
+  } catch (e) { throw new Error('Nepodarilo sa spojiť so serverom. Skúste to znova.'); }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data && data.code === 'P0001' ? data.message : 'Niečo sa pokazilo. Skúste to o chvíľu znova.');
+  return data;
 }
-function selectGuideAndBook(id) { state.selectedGuide = id; }
+
+const exp = () => EXPERIENCES.find(e => e.id === state.selectedExp);
+const guide = () => GUIDES.find(g => g.id === state.selectedGuide);
+const dateLabel = () => { const [y, m, d] = state.selectedDate.split('-').map(Number); return `${d}. ${m}. ${y}`; };
+
+function guideItems(fn) {
+  return GUIDES.map(g => `
+    <div class="guide-item ${state.selectedGuide === g.id ? 'selected' : ''}" onclick="${fn}(${Number(g.id)})">
+      <div class="guide-initial">${esc(g.name[0])}</div>
+      <div class="guide-body">
+        <div class="guide-name">${esc(g.name)}</div>
+        <div class="guide-spec">${esc(g.specialty)}</div>
+        <div class="guide-bio">${esc(g.bio)}</div>
+      </div>
+    </div>`).join('');
+}
+function renderGuidesPage() { document.getElementById('guide-list-home').innerHTML = guideItems('selectGuideAndBook'); }
+function selectGuideAndBook(id) { setGuide(id); state.bookingStep = state.selectedExp ? 2 : 1; showSection('booking'); }
+function setGuide(id) { if (state.selectedGuide !== id) resetDate(); state.selectedGuide = id; }
+function setExp(id) { if (state.selectedExp !== id) resetDate(); state.selectedExp = id; }
+function resetDate() { state.selectedDate = state.selectedTime = state.starts = null; }
+function selectExp(id) { setExp(id); renderExperiences(); }
+function pickExp(id) { setExp(id); renderBooking(); }
+function pickGuide(id) { setGuide(id); renderBooking(); }
+function goStep(n) { state.bookingStep = n; state.error = ''; renderBooking(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+function summary() {
+  const e = exp(), pp = getPerPerson(e, state.guests);
+  return `
+    <div class="summary-row"><span class="summary-label">Zážitok</span><span>${e.title}</span></div>
+    <div class="summary-row"><span class="summary-label">Sprievodca</span><span>${esc(guide().name)}</span></div>
+    <div class="summary-row"><span class="summary-label">Dátum</span><span>${dateLabel()}</span></div>
+    <div class="summary-row"><span class="summary-label">Čas</span><span>${state.selectedTime}</span></div>
+    <div class="summary-row"><span class="summary-label">Hostia</span><span>${state.guests}× po ${pp} €</span></div>
+    <div class="summary-total">${state.result ? state.result.price : calcTotal(e, state.guests)} € <span>platba na mieste</span></div>`;
+}
 
 function renderBooking() {
   const el = document.getElementById('booking-content');
-  const step = state.bookingStep;
-  let html = '';
-  if (step > 1) html += `<button class="btn-back" onclick="prevStep()">← Späť</button>`;
-  html += `<div class="step-text"><em>${step}</em> / 4</div>`;
-
-  if (step === 1) {
-    html += `<div class="fade-in">
-      <h2 style="margin-bottom:32px">Vyberte si sprievodcu</h2>
-      <div class="guide-list">
-        ${GUIDES.map(g => `
-          <div class="guide-item ${state.selectedGuide === g.id ? 'selected' : ''}" onclick="pickGuide(${g.id})">
-            <div class="guide-initial">${g.name[0]}</div>
-            <div class="guide-body">
-              <div class="guide-name">${g.name}</div>
-              <div class="guide-spec">${g.specialty}</div>
-              <div class="guide-bio">${g.bio}</div>
-            </div>
-          </div>`).join('')}
-      </div>
-      ${state.selectedGuide ? '<button class="btn btn-primary" style="margin-top:32px" onclick="nextStep()">Pokračovať</button>' : ''}
-    </div>`;
-  } else if (step === 2) {
-    html += `<div class="fade-in">
-      <h2 style="margin-bottom:32px">Zvoľte dátum a čas</h2>
-      <div class="dt-grid">
-        <div class="cal-wrap" id="calendar-area"></div>
-        <div id="time-area"></div>
-      </div>
-      <div id="datetime-continue"></div>
-    </div>`;
-  } else if (step === 3) {
-    const exp = EXPERIENCES.find(e => e.id === state.selectedExp);
-    const guide = GUIDES.find(g => g.id === state.selectedGuide);
-    const pp = exp ? getPerPerson(exp, state.guests) : 0;
-    const total = exp ? calcTotal(exp, state.guests) : 0;
-    html += `<div class="fade-in">
-      <h2 style="margin-bottom:32px">Vaše údaje</h2>
-      <div style="max-width:460px">
-        <div class="form-group"><label class="form-label">Meno a priezvisko</label><input class="form-input" placeholder="Ján Novák" value="${state.formName}" oninput="state.formName=this.value;checkForm()"></div>
-        <div class="form-group"><label class="form-label">E-mail</label><input class="form-input" type="email" placeholder="jan@email.sk" value="${state.formEmail}" oninput="state.formEmail=this.value;checkForm()"></div>
-        <div class="form-group"><label class="form-label">Telefón</label><input class="form-input" type="tel" placeholder="+421 9XX XXX XXX" value="${state.formPhone}" oninput="state.formPhone=this.value;checkForm()"></div>
-        <div class="form-group"><label class="form-label">Poznámka (voliteľné)</label><textarea class="form-input" rows="3" placeholder="Alergie, špeciálne požiadavky..." oninput="state.formNote=this.value">${state.formNote}</textarea></div>
-      </div>
-      <div class="summary-box" style="max-width:460px">
-        <div class="summary-head">Súhrn rezervácie</div>
-        <div class="summary-row"><span class="summary-label">Zážitok</span><span>${exp ? exp.title : '—'}</span></div>
-        <div class="summary-row"><span class="summary-label">Sprievodca</span><span>${guide ? guide.name : '—'}</span></div>
-        <div class="summary-row"><span class="summary-label">Dátum</span><span>${state.selectedDate}. ${MONTHS_SK[state.calMonth]} ${state.calYear}</span></div>
-        <div class="summary-row"><span class="summary-label">Čas</span><span>${state.selectedTime}</span></div>
-        <div class="summary-row"><span class="summary-label">Hostia</span><span>${state.guests}× po ${pp} €</span></div>
-        <div class="summary-total">${total} € <span>celkom</span></div>
-      </div>
-      <div id="submit-area"></div>
-    </div>`;
-  } else if (step === 4) {
-    const exp = EXPERIENCES.find(e => e.id === state.selectedExp);
-    const guide = GUIDES.find(g => g.id === state.selectedGuide);
-    const pp = exp ? getPerPerson(exp, state.guests) : 0;
-    const total = exp ? calcTotal(exp, state.guests) : 0;
-    const isDemo = !getStripeLink(state.selectedExp, state.guests) || getStripeLink(state.selectedExp, state.guests).includes('PLACEHOLDER');
-    html += `<div class="fade-in">
-      <h2 style="margin-bottom:16px">Platba</h2>
-      <p style="font-size:15px;color:var(--fg-secondary);max-width:500px;line-height:1.75;margin-bottom:32px">
-        Budete presmerovaní na zabezpečenú platobnú bránu Stripe.
-        Platíte kartou — Visa, Mastercard, Apple Pay aj Google Pay.
-      </p>
-      <div class="summary-box" style="max-width:500px">
-        <div class="summary-head">Súhrn objednávky</div>
-        <div class="summary-row"><span class="summary-label">Zážitok</span><span>${exp ? exp.title : '—'}</span></div>
-        <div class="summary-row"><span class="summary-label">Sprievodca</span><span>${guide ? guide.name : '—'}</span></div>
-        <div class="summary-row"><span class="summary-label">Dátum</span><span>${state.selectedDate}. ${MONTHS_SK[state.calMonth]} ${state.calYear}</span></div>
-        <div class="summary-row"><span class="summary-label">Čas</span><span>${state.selectedTime}</span></div>
-        <div class="summary-row"><span class="summary-label">Meno</span><span>${state.formName}</span></div>
-        <div class="summary-row"><span class="summary-label">E-mail</span><span>${state.formEmail}</span></div>
-        <div class="summary-row"><span class="summary-label">Hostia</span><span>${state.guests}× po ${pp} €</span></div>
-        <div class="summary-total">${total} € <span>celkom</span></div>
-      </div>
-      <div style="max-width:500px;margin-top:24px">
-        <button class="btn btn-primary" style="width:100%;padding:16px;font-size:15px;justify-content:center" onclick="redirectToStripe()">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          Zaplatiť ${total} €
-        </button>
-        <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:12px;color:var(--fg-muted)">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          Zabezpečené šifrovaním · Powered by Stripe
-        </div>
-        ${isDemo ? '<div style="margin-top:14px;padding:14px;background:var(--accent-soft);font-size:13px;color:var(--accent);text-align:center">Demo režim — Stripe linky ešte nie sú nastavené. Po kliknutí sa zobrazí potvrdzujúca stránka.</div>' : ''}
-      </div>
-      <div style="max-width:500px;margin-top:32px;padding:20px;border:1px solid var(--border);font-size:13px;color:var(--fg-secondary);line-height:1.7">
-        <strong style="color:var(--fg)">Kam idú vaše peniaze?</strong><br>
-        Polovica ide priamo sprievodcovi a rodine, ktorá vás hostí.<br>
-        Zvyšok pokrýva prevádzku, poistenie a ďalší rozvoj projektu.
-      </div>
-    </div>`;
+  if (!READY) {
+    el.innerHTML = '<h2>Rezervácie ešte nie sú spustené</h2><p class="section-desc">Pracujeme na tom. Zatiaľ si môžete pozrieť zážitky a sprievodcov.</p>';
+    return;
   }
-
+  const step = state.bookingStep;
+  let html = step > 1 ? `<button class="btn-back" onclick="goStep(${step - 1})">← Späť</button>` : '';
+  html += `<div class="step-text"><em>${step}</em> / 3</div>`;
+  if (step === 1) {
+    html += `<h2 style="margin-bottom:24px">Vyberte si zážitok</h2>
+      <div class="time-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:48px">
+        ${EXPERIENCES.map(e => `<button class="time-slot ${state.selectedExp === e.id ? 'selected' : ''}" onclick="pickExp('${e.id}')">${e.title}<br><small>${e.duration}</small></button>`).join('')}
+      </div>
+      <h2 style="margin-bottom:24px">Vyberte si sprievodcu</h2>
+      <div class="guide-list">${guideItems('pickGuide')}</div>
+      <button class="btn btn-primary" style="margin-top:32px" ${exp() && guide() ? '' : 'disabled'} onclick="goStep(2)">Pokračovať</button>`;
+  } else if (step === 2) {
+    html += `<h2 style="margin-bottom:32px">Zvoľte dátum a čas</h2>
+      ${state.error ? `<div class="msg" style="margin:0 0 24px">${esc(state.error)}</div>` : ''}
+      <div class="dt-grid"><div class="cal-wrap" id="calendar-area"></div><div id="time-area"></div></div>
+      <div id="datetime-continue"></div>`;
+  } else {
+    html += `<h2 style="margin-bottom:32px">Vaše údaje</h2>
+      <form style="max-width:460px" onsubmit="submitBooking(event)">
+        <div class="form-group"><label class="form-label" for="f-name">Meno a priezvisko</label><input id="f-name" class="form-input" required minlength="2" maxlength="100" autocomplete="name" value="${esc(state.formName)}" oninput="state.formName=this.value"></div>
+        <div class="form-group"><label class="form-label" for="f-email">E-mail</label><input id="f-email" class="form-input" type="email" required maxlength="150" autocomplete="email" value="${esc(state.formEmail)}" oninput="state.formEmail=this.value"></div>
+        <div class="form-group"><label class="form-label" for="f-phone">Telefón</label><input id="f-phone" class="form-input" type="tel" required minlength="6" maxlength="30" autocomplete="tel" value="${esc(state.formPhone)}" oninput="state.formPhone=this.value"></div>
+        <div class="form-group"><label class="form-label" for="f-note">Poznámka (voliteľné)</label><textarea id="f-note" class="form-input" rows="3" maxlength="1000" oninput="state.formNote=this.value">${esc(state.formNote)}</textarea></div>
+        <div class="summary-box"><div class="summary-head">Súhrn</div>${summary()}</div>
+        ${state.error ? `<div class="msg" role="alert">${esc(state.error)}</div>` : ''}
+        <button class="btn btn-primary" style="margin-top:24px" ${state.busy ? 'disabled' : ''}>${state.busy ? 'Odosielam…' : 'Odoslať žiadosť o rezerváciu'}</button>
+      </form>`;
+  }
   el.innerHTML = html;
-  if (step === 2) { renderCalendar(); renderTimeArea(); }
-  if (step === 3) checkForm();
+  if (step === 2) { renderCalendar(); renderTimeArea(); if (!state.starts) loadStarts(); }
 }
 
-function pickGuide(id) { state.selectedGuide = id; renderBooking(); }
-function nextStep() { state.bookingStep++; renderBooking(); window.scrollTo({top:0,behavior:'smooth'}); }
-function prevStep() { state.bookingStep = Math.max(1, state.bookingStep - 1); renderBooking(); window.scrollTo({top:0,behavior:'smooth'}); }
+let loadNo = 0;
+async function loadStarts() {
+  const no = ++loadNo, y = state.calYear, m = state.calMonth + 1;
+  state.starts = null; renderCalendar(); renderTimeArea();
+  try {
+    const rows = await api('free_starts', { p_experience: state.selectedExp, p_guide: state.selectedGuide,
+      p_from: `${y}-${pad(m)}-01`, p_to: `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}` });
+    if (no !== loadNo) return;
+    state.starts = rows;
+    renderCalendar(); renderTimeArea();
+  } catch (e) {
+    if (no !== loadNo) return;
+    const a = document.getElementById('time-area');
+    if (a) a.innerHTML = `<div class="msg">${esc(e.message)}</div><button class="btn btn-outline" style="margin-top:12px" onclick="loadStarts()">Skúsiť znova</button>`;
+  }
+}
 
 function renderCalendar() {
   const area = document.getElementById('calendar-area');
   if (!area) return;
-  const firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
-  const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
-  const today = new Date();
-  const tD = today.getDate(), tM = today.getMonth(), tY = today.getFullYear();
-
+  const y = state.calYear, m = state.calMonth;
+  const free = new Set((state.starts || []).map(r => r.day));
   let cells = DAYS_SK.map(d => `<div class="cal-day-label">${d}</div>`).join('');
-  for (let i = 0; i < firstDay; i++) cells += `<div class="cal-day empty"></div>`;
-  for (let d = 1; d <= daysInMonth; d++) {
-    const past = new Date(state.calYear, state.calMonth, d) < new Date(tY, tM, tD);
-    const sel = state.selectedDate === d;
-    const isToday = d === tD && state.calMonth === tM && state.calYear === tY;
-    cells += `<button class="cal-day ${sel?'selected':''} ${isToday?'today':''}" ${past?'disabled':''} onclick="pickDate(${d})">${d}</button>`;
+  for (let i = 0; i < (new Date(y, m, 1).getDay() + 6) % 7; i++) cells += '<div class="cal-day empty"></div>';
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+    const iso = `${y}-${pad(m + 1)}-${pad(d)}`;
+    cells += `<button class="cal-day ${free.has(iso) ? 'free' : ''} ${state.selectedDate === iso ? 'selected' : ''}" ${free.has(iso) ? '' : 'disabled'} onclick="pickDate('${iso}')">${d}</button>`;
   }
-  area.innerHTML = `
-    <div class="cal-head">
-      <button class="cal-nav-btn" onclick="calPrev()">‹</button>
-      <div class="cal-month-label">${MONTHS_SK[state.calMonth]} ${state.calYear}</div>
-      <button class="cal-nav-btn" onclick="calNext()">›</button>
-    </div>
-    <div class="cal-grid">${cells}</div>`;
+  const now = new Date(), first = y === now.getFullYear() && m === now.getMonth();
+  area.innerHTML = `<div class="cal-head">
+      <button class="cal-nav-btn" aria-label="Predošlý mesiac" ${first ? 'disabled style="opacity:.3"' : ''} onclick="calMove(-1)">‹</button>
+      <div class="cal-month-label">${MONTHS_SK[m]} ${y}</div>
+      <button class="cal-nav-btn" aria-label="Ďalší mesiac" onclick="calMove(1)">›</button>
+    </div><div class="cal-grid">${cells}</div>`;
 }
-function calPrev() { if (state.calMonth===0){state.calMonth=11;state.calYear--}else state.calMonth--; state.selectedDate=null;state.selectedTime=null; renderCalendar();renderTimeArea(); }
-function calNext() { if (state.calMonth===11){state.calMonth=0;state.calYear++}else state.calMonth++; state.selectedDate=null;state.selectedTime=null; renderCalendar();renderTimeArea(); }
-function pickDate(d) { state.selectedDate=d;state.selectedTime=null; renderCalendar();renderTimeArea(); }
+function calMove(n) {
+  const d = new Date(state.calYear, state.calMonth + n, 1);
+  state.calYear = d.getFullYear(); state.calMonth = d.getMonth();
+  state.error = ''; resetDate(); renderBooking();
+}
+function pickDate(iso) {
+  state.selectedDate = iso; state.selectedTime = null;
+  const t = state.starts.filter(r => r.day === iso);
+  if (t.length === 1) state.selectedTime = t[0].time;
+  renderCalendar(); renderTimeArea();
+}
+function pickTime(t) { state.selectedTime = t; renderTimeArea(); }
+function changeGuests(d) { state.guests = Math.max(1, Math.min(8, state.guests + d)); renderTimeArea(); }
 
 function renderTimeArea() {
-  const area = document.getElementById('time-area');
-  const cont = document.getElementById('datetime-continue');
+  const area = document.getElementById('time-area'), cont = document.getElementById('datetime-continue');
   if (!area) return;
-  if (!state.selectedDate) { area.innerHTML=''; if(cont) cont.innerHTML=''; return; }
-
-  const slots = state.selectedExp === 'overnight' ? TIME_SLOTS.filter(t => t === '16:00') : TIME_SLOTS;
-  const exp = EXPERIENCES.find(e => e.id === state.selectedExp);
-  const priceInfo = exp ? `<div style="margin-top:20px;padding:14px;background:var(--accent-soft);font-size:14px">
-    <strong>${getPerPerson(exp, state.guests)} € / osoba</strong> × ${state.guests} = <strong>${calcTotal(exp, state.guests)} €</strong>
-    <div style="font-size:12px;color:var(--fg-muted);margin-top:4px">Polovica ide priamo sprievodcovi a rodine</div>
-  </div>` : '';
-
-  area.innerHTML = `<div class="fade-in">
-    <div class="slot-label">Dostupné časy — ${state.selectedDate}. ${MONTHS_SK[state.calMonth]}</div>
-    <div class="time-grid">${slots.map(t => `<button class="time-slot ${state.selectedTime===t?'selected':''}" onclick="pickTime('${t}')">${t}</button>`).join('')}</div>
-    <div style="margin-top:24px">
-      <div class="slot-label">Počet hostí</div>
+  cont.innerHTML = '';
+  if (!state.starts) { area.innerHTML = '<div class="slot-label">Načítavam voľné termíny…</div>'; return; }
+  if (!state.selectedDate) {
+    area.innerHTML = `<div class="slot-label">${state.starts.length ? 'Voľné dni sú zvýraznené. Vyberte si jeden.' : `${esc(guide().name)} nemá v tomto mesiaci voľný termín. Skúste ďalší mesiac alebo iného sprievodcu.`}</div>`;
+    return;
+  }
+  const e = exp();
+  area.innerHTML = `
+    <div class="slot-label">Voľné časy — ${dateLabel()}</div>
+    <div class="time-grid">${state.starts.filter(r => r.day === state.selectedDate).map(r => `<button class="time-slot ${state.selectedTime === r.time ? 'selected' : ''}" onclick="pickTime('${esc(r.time)}')">${esc(r.time)}</button>`).join('')}</div>
+    <div style="margin-top:24px"><div class="slot-label">Počet hostí</div>
       <div class="guests-row">
-        <button class="guest-btn" onclick="changeGuests(-1)">−</button>
+        <button class="guest-btn" aria-label="Menej hostí" onclick="changeGuests(-1)">−</button>
         <div class="guest-count">${state.guests}</div>
-        <button class="guest-btn" onclick="changeGuests(1)">+</button>
-      </div>
-    </div>
-    ${priceInfo}
-  </div>`;
-
-  if (cont) cont.innerHTML = state.selectedDate && state.selectedTime
-    ? '<button class="btn btn-primary" style="margin-top:32px" onclick="nextStep()">Pokračovať</button>' : '';
-}
-function pickTime(t) { state.selectedTime=t; renderTimeArea(); renderCalendar(); }
-function changeGuests(d) { state.guests=Math.max(1,Math.min(8,state.guests+d)); renderTimeArea(); }
-
-function checkForm() {
-  const area = document.getElementById('submit-area');
-  if (!area) return;
-  area.innerHTML = (state.formName && state.formEmail && state.formPhone)
-    ? '<button class="btn btn-primary" style="margin-top:24px" onclick="submitBooking()">Prejsť na platbu</button>' : '';
+        <button class="guest-btn" aria-label="Viac hostí" onclick="changeGuests(1)">+</button>
+      </div></div>
+    <div style="margin-top:20px;padding:14px;background:var(--accent-soft);font-size:14px"><strong>${getPerPerson(e, state.guests)} € / osoba</strong> × ${state.guests} = <strong>${calcTotal(e, state.guests)} €</strong></div>`;
+  if (state.selectedTime) cont.innerHTML = '<button class="btn btn-primary" style="margin-top:32px" onclick="goStep(3)">Pokračovať</button>';
 }
 
-/*
- * STRIPE PAYMENT LINKS
- *
- * Vytvor si účet na stripe.com a pre každú kombináciu
- * zážitku + cenového pásma vytvor Payment Link.
- * Vlož URL nižšie namiesto PLACEHOLDER hodnôt.
- *
- * 9 produktov:
- *   Prechádzka 1–2 os. (20 €), 3–4 os. (15 €), 5–8 os. (10 €)
- *   Večera 1–2 os. (35 €), 3–4 os. (25 €), 5–8 os. (18 €)
- *   Noc 1–2 os. (55 €), 3–4 os. (40 €), 5–8 os. (30 €)
- */
-
-const STRIPE_LINKS = {
-  "basic_1-2":    "https://buy.stripe.com/PLACEHOLDER_basic_1-2",
-  "basic_3-4":    "https://buy.stripe.com/PLACEHOLDER_basic_3-4",
-  "basic_5-8":    "https://buy.stripe.com/PLACEHOLDER_basic_5-8",
-  "food_1-2":     "https://buy.stripe.com/PLACEHOLDER_food_1-2",
-  "food_3-4":     "https://buy.stripe.com/PLACEHOLDER_food_3-4",
-  "food_5-8":     "https://buy.stripe.com/PLACEHOLDER_food_5-8",
-  "overnight_1-2":"https://buy.stripe.com/PLACEHOLDER_overnight_1-2",
-  "overnight_3-4":"https://buy.stripe.com/PLACEHOLDER_overnight_3-4",
-  "overnight_5-8":"https://buy.stripe.com/PLACEHOLDER_overnight_5-8",
-};
-
-function getStripeLink(expId, guests) {
-  const exp = EXPERIENCES.find(e => e.id === expId);
-  if (!exp) return null;
-  const tier = exp.tiers.find(t => guests >= t.min && guests <= t.max);
-  if (!tier) return null;
-  const key = `${expId}_${tier.min}-${tier.max}`;
-  const baseUrl = STRIPE_LINKS[key];
-  if (!baseUrl) return null;
-  const params = new URLSearchParams({
-    quantity: guests,
-    prefilled_email: state.formEmail,
-    client_reference_id: `${expId}_${state.selectedDate}-${state.calMonth+1}-${state.calYear}_${state.selectedTime}_guide${state.selectedGuide}`
-  });
-  return `${baseUrl}?${params.toString()}`;
-}
-
-function submitBooking() { state.bookingStep = 4; renderBooking(); }
-
-function redirectToStripe() {
-  const link = getStripeLink(state.selectedExp, state.guests);
-  if (link && !link.includes('PLACEHOLDER')) { window.location.href = link; }
-  else { showSection('success'); }
+async function submitBooking(ev) {
+  ev.preventDefault();
+  if (state.busy) return;
+  state.busy = true; state.error = ''; renderBooking();
+  try {
+    state.result = await api('create_booking', { p_experience: state.selectedExp, p_guide: state.selectedGuide,
+      p_day: state.selectedDate, p_time: state.selectedTime, p_guests: state.guests,
+      p_name: state.formName, p_email: state.formEmail, p_phone: state.formPhone, p_note: state.formNote });
+    state.busy = false;
+    showSection('success');
+  } catch (e) {
+    state.busy = false; state.error = e.message;
+    if (/termín už nie je/.test(e.message)) { resetDate(); state.bookingStep = 2; }
+    renderBooking();
+  }
 }
 
 function renderSuccess() {
-  const el = document.getElementById('success-content');
-  const exp = EXPERIENCES.find(e => e.id === state.selectedExp);
-  const guide = GUIDES.find(g => g.id === state.selectedGuide);
-  const pp = exp ? getPerPerson(exp, state.guests) : 0;
-  const total = exp ? calcTotal(exp, state.guests) : 0;
-  el.innerHTML = `
+  document.getElementById('success-content').innerHTML = `
     <div class="success-rule"></div>
-    <h2 style="font-family:var(--font-display);font-size:clamp(24px,3.5vw,36px);font-weight:700;margin-bottom:12px">Máme to.</h2>
-    <p style="font-size:16px;color:var(--fg-secondary);max-width:420px;line-height:1.75;margin-bottom:32px">Potvrdenie príde na váš e-mail do 24 hodín. Sprievodca o vás bude vedieť a bude sa tešiť.</p>
-    <div class="summary-box" style="max-width:460px;width:100%;text-align:left">
-      <div class="summary-row"><span class="summary-label">Zážitok</span><span>${exp ? exp.title : '—'}</span></div>
-      <div class="summary-row"><span class="summary-label">Sprievodca</span><span>${guide ? guide.name : '—'}</span></div>
-      <div class="summary-row"><span class="summary-label">Dátum</span><span>${state.selectedDate}. ${MONTHS_SK[state.calMonth]} ${state.calYear}</span></div>
-      <div class="summary-row"><span class="summary-label">Čas</span><span>${state.selectedTime}</span></div>
-      <div class="summary-row"><span class="summary-label">Počet hostí</span><span>${state.guests}× po ${pp} €</span></div>
-      <div class="summary-total">${total} € <span>celkom</span></div>
-    </div>
+    <h2 style="font-family:var(--font-display);font-size:clamp(24px,3.5vw,36px);font-weight:700;margin-bottom:12px">Žiadosť sme prijali.</h2>
+    <p style="font-size:16px;color:var(--fg-secondary);max-width:420px;line-height:1.75;margin-bottom:32px">Termín vám držíme pod číslom ${Number(state.result.id)}. Platí až po tom, čo vám ho sprievodca potvrdí e-mailom alebo telefonicky.</p>
+    <div class="summary-box" style="max-width:460px;width:100%;text-align:left">${summary()}</div>
     <button class="btn btn-primary" style="margin-top:32px" onclick="goHome()">Späť na úvod</button>`;
 }
+
+if (READY) api('public_guides').then(g => {
+  GUIDES = g;
+  if (!document.getElementById('page-guides').hidden) renderGuidesPage();
+  if (!document.getElementById('page-booking').hidden && state.bookingStep === 1) renderBooking();
+}).catch(() => {});
 
 showSection('home');
 </script>
