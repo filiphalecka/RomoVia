@@ -1,0 +1,870 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>RomoVia</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #FAFAF8;
+  --bg-surface: #FFFFFF;
+  --fg: #1A1A1A;
+  --fg-secondary: #5C5C5C;
+  --fg-muted: #999;
+  --accent: #C13A28;
+  --accent-soft: rgba(193,58,40,0.07);
+  --border: #E8E6E3;
+  --border-light: #F0EEEB;
+  --surface-dark: #1A1A1A;
+  --surface-dark-fg: #F5F4F2;
+  --surface-dark-muted: rgba(245,244,242,0.45);
+  --surface-dark-border: rgba(245,244,242,0.1);
+  --font-display: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111110;
+    --bg-surface: #1C1B19;
+    --fg: #E8E6E3;
+    --fg-secondary: #A09D98;
+    --fg-muted: #6B6861;
+    --accent: #D4553F;
+    --accent-soft: rgba(212,85,63,0.1);
+    --border: #2C2A27;
+    --border-light: #222120;
+    --surface-dark: #E8E6E3;
+    --surface-dark-fg: #1A1A1A;
+    --surface-dark-muted: rgba(26,26,26,0.5);
+    --surface-dark-border: rgba(26,26,26,0.1);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111110;
+  --bg-surface: #1C1B19;
+  --fg: #E8E6E3;
+  --fg-secondary: #A09D98;
+  --fg-muted: #6B6861;
+  --accent: #D4553F;
+  --accent-soft: rgba(212,85,63,0.1);
+  --border: #2C2A27;
+  --border-light: #222120;
+  --surface-dark: #E8E6E3;
+  --surface-dark-fg: #1A1A1A;
+  --surface-dark-muted: rgba(26,26,26,0.5);
+  --surface-dark-border: rgba(26,26,26,0.1);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0 }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── NAV ── */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 max(24px, env(safe-area-inset-left, 0px));
+  height: 56px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px); z-index: 101;
+  background: var(--bg);
+}
+.nav-logo {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  cursor: pointer; color: var(--fg);
+}
+.nav-logo em { font-style: italic; color: var(--accent); }
+.nav-links { display: flex; gap: 4px; }
+.nav-link {
+  font-family: var(--font-body); font-size: 13px; font-weight: 500;
+  color: var(--fg-muted); cursor: pointer; border: none; background: none;
+  padding: 6px 12px; position: relative; transition: color 0.15s;
+}
+.nav-link:hover { color: var(--fg); }
+.nav-link.active { color: var(--fg); }
+.nav-link.active::after {
+  content: ''; position: absolute; bottom: -1px; left: 12px; right: 12px;
+  height: 1.5px; background: var(--fg);
+}
+
+/* ── HERO ── */
+.hero {
+  min-height: 90vh; display: flex; align-items: center;
+  padding: 80px 0 60px; max-width: 740px; margin: 0 auto;
+}
+.hero-inner { max-width: 640px; }
+.hero-label {
+  font-family: var(--font-display); font-size: 15px;
+  font-style: italic; color: var(--fg-secondary); margin-bottom: 20px;
+}
+.hero h1 {
+  font-family: var(--font-display); font-size: clamp(36px, 5.5vw, 56px);
+  font-weight: 700; line-height: 1.15; margin-bottom: 28px;
+}
+.hero-sub {
+  font-size: 16px; line-height: 1.8; color: var(--fg-secondary);
+  max-width: 520px; margin-bottom: 40px;
+}
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* ── BUTTONS ── */
+.btn {
+  font-family: var(--font-body); font-size: 14px; font-weight: 500;
+  padding: 14px 32px; border: none; cursor: pointer;
+  transition: background 0.2s, color 0.2s; display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--fg); }
+.btn-outline {
+  background: transparent; color: var(--fg); border: 1.5px solid var(--border);
+}
+.btn-outline:hover { border-color: var(--fg); }
+.btn-back {
+  font-family: var(--font-body); font-size: 13px; font-weight: 500;
+  color: var(--fg-muted); border: none; background: none; cursor: pointer;
+  display: flex; align-items: center; gap: 6px; padding: 0; margin-bottom: 24px;
+}
+.btn-back:hover { color: var(--fg); }
+
+/* ── SECTIONS ── */
+.section {
+  padding: 80px 0; max-width: 740px; margin: 0 auto;
+}
+.section h2 {
+  font-family: var(--font-display); font-size: clamp(26px, 3.5vw, 38px);
+  font-weight: 700; line-height: 1.2; margin-bottom: 16px;
+}
+.section-desc {
+  font-size: 16px; line-height: 1.75; color: var(--fg-secondary);
+  max-width: 540px; margin-bottom: 48px;
+}
+
+/* ── ABOUT / VALUES ── */
+.about-text {
+  margin-top: 32px; max-width: 560px;
+}
+.about-text p {
+  font-size: 15px; line-height: 1.8; color: var(--fg-secondary); margin-bottom: 20px;
+}
+
+/* ── EXPERIENCE LIST ── */
+.exp-list { display: flex; flex-direction: column; gap: 0; }
+.exp-item {
+  display: flex; gap: 24px; padding: 32px 0;
+  border-bottom: 1px solid var(--border); cursor: pointer;
+  transition: background 0.15s;
+}
+.exp-item:first-child { border-top: 1px solid var(--border); }
+.exp-item:hover { background: var(--accent-soft); margin: 0 -16px; padding: 32px 16px; }
+.exp-item.selected { background: var(--accent-soft); margin: 0 -16px; padding: 32px 16px; }
+.exp-num {
+  font-family: var(--font-display); font-size: 32px; font-weight: 700;
+  color: var(--border); min-width: 48px; line-height: 1;
+}
+.exp-item.selected .exp-num { color: var(--accent); }
+.exp-body { flex: 1; min-width: 0; }
+.exp-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  margin-bottom: 4px;
+}
+.exp-meta { font-size: 13px; color: var(--fg-muted); margin-bottom: 10px; }
+.exp-desc { font-size: 14px; line-height: 1.7; color: var(--fg-secondary); }
+.exp-price {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--accent); margin-top: 14px;
+}
+.exp-price span { font-size: 13px; color: var(--fg-muted); font-weight: 400; font-family: var(--font-body); }
+.exp-tiers {
+  font-size: 12px; color: var(--fg-muted); margin-top: 6px; line-height: 1.6;
+}
+
+/* ── STOPS ── */
+.stops-wrap { margin-top: 48px; }
+.stop-item {
+  display: flex; gap: 16px; padding: 14px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.stop-time {
+  font-family: var(--font-display); font-size: 13px;
+  color: var(--accent); min-width: 48px; padding-top: 2px;
+}
+.stop-name {
+  font-family: var(--font-display); font-size: 14px; font-weight: 700;
+  margin-bottom: 2px;
+}
+.stop-desc { font-size: 13px; color: var(--fg-secondary); }
+
+/* ── GUIDE LIST ── */
+.guide-list { display: flex; flex-direction: column; gap: 0; }
+.guide-item {
+  display: flex; gap: 20px; padding: 28px 0; align-items: flex-start;
+  border-bottom: 1px solid var(--border); cursor: pointer;
+  transition: background 0.15s;
+}
+.guide-item:first-child { border-top: 1px solid var(--border); }
+.guide-item:hover { background: var(--accent-soft); margin: 0 -16px; padding: 28px 16px; }
+.guide-item.selected { background: var(--accent-soft); margin: 0 -16px; padding: 28px 16px; }
+.guide-initial {
+  font-family: var(--font-display); font-size: 40px; font-weight: 700;
+  color: var(--accent); min-width: 48px; line-height: 1;
+}
+.guide-body { flex: 1; min-width: 0; }
+.guide-name {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  margin-bottom: 2px;
+}
+.guide-spec {
+  font-size: 13px; color: var(--fg-muted); margin-bottom: 10px;
+}
+.guide-bio {
+  font-size: 14px; line-height: 1.7; color: var(--fg-secondary);
+  font-style: italic;
+}
+
+/* ── CALENDAR ── */
+.cal-wrap {
+  background: var(--bg-surface); padding: 28px;
+  border: 1px solid var(--border);
+}
+.cal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.cal-nav-btn {
+  width: 36px; height: 36px; border: 1px solid var(--border);
+  background: transparent; cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--fg); transition: all 0.15s;
+}
+.cal-nav-btn:hover { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.cal-month-label {
+  font-family: var(--font-display); font-size: 16px; font-weight: 700;
+}
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-day-label {
+  font-size: 11px; font-weight: 500;
+  color: var(--fg-muted); text-align: center; padding: 6px;
+}
+.cal-day {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; border: none; background: transparent; cursor: pointer;
+  transition: all 0.15s; font-family: var(--font-body); color: var(--fg);
+}
+.cal-day:hover:not(:disabled) { background: var(--accent-soft); }
+.cal-day:disabled { color: var(--fg-muted); cursor: default; opacity: 0.4; }
+.cal-day.selected { background: var(--fg); color: var(--bg); font-weight: 600; }
+.cal-day.today { outline: 2px solid var(--fg); outline-offset: -2px; }
+.cal-day.empty { cursor: default; }
+
+/* ── TIME SLOTS ── */
+.time-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 20px; }
+.time-slot {
+  padding: 10px; text-align: center; border: 1px solid var(--border);
+  background: transparent; cursor: pointer; transition: all 0.15s;
+  font-family: var(--font-body); font-size: 14px; color: var(--fg);
+}
+.time-slot:hover { border-color: var(--fg); }
+.time-slot.selected { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+/* ── GUEST CONTROL ── */
+.guests-row { display: flex; align-items: center; gap: 16px; }
+.guest-btn {
+  width: 36px; height: 36px; border: 1px solid var(--border);
+  background: transparent; cursor: pointer; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--fg); transition: all 0.15s;
+}
+.guest-btn:hover { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.guest-count {
+  font-family: var(--font-display); font-size: 22px; font-weight: 700;
+  min-width: 36px; text-align: center;
+}
+
+/* ── STEPS ── */
+.step-text {
+  font-family: var(--font-display); font-size: 14px;
+  color: var(--fg-muted); margin-bottom: 40px;
+}
+.step-text em { font-style: normal; color: var(--fg); }
+.dt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.slot-label {
+  font-size: 13px; font-weight: 500;
+  color: var(--fg-muted); margin-bottom: 14px;
+}
+
+/* ── FORM ── */
+.form-group { margin-bottom: 16px; }
+.form-label {
+  font-size: 13px; font-weight: 500;
+  color: var(--fg-muted); margin-bottom: 6px;
+  display: block;
+}
+.form-input {
+  width: 100%; padding: 12px 14px; border: 1px solid var(--border);
+  background: var(--bg-surface); font-family: var(--font-body); font-size: 15px;
+  color: var(--fg); outline: none; transition: border-color 0.15s;
+}
+.form-input:focus { border-color: var(--fg); }
+.form-input::placeholder { color: var(--fg-muted); }
+textarea.form-input { resize: vertical; }
+
+/* ── BOOKING SUMMARY ── */
+.summary-box {
+  background: var(--surface-dark); color: var(--surface-dark-fg);
+  padding: 32px; margin-top: 24px;
+}
+.summary-head {
+  font-family: var(--font-display); font-size: 14px; font-weight: 700;
+  margin-bottom: 16px;
+}
+.summary-row {
+  display: flex; justify-content: space-between; padding: 10px 0;
+  border-bottom: 1px solid var(--surface-dark-border); font-size: 14px;
+}
+.summary-row:last-of-type { border: none; }
+.summary-label { color: var(--surface-dark-muted); }
+.summary-total {
+  font-family: var(--font-display); font-size: 28px; font-weight: 700;
+  margin-top: 16px;
+}
+.summary-total span { font-size: 14px; color: var(--surface-dark-muted); font-family: var(--font-body); }
+
+/* ── SUCCESS ── */
+.success-screen {
+  min-height: 80vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 100px 0;
+}
+.success-rule {
+  width: 48px; height: 2px; background: var(--accent); margin-bottom: 32px;
+}
+
+/* ── CTA ── */
+.cta-band {
+  padding: 80px 0;
+  max-width: 740px; margin: 0 auto;
+  border-top: 1px solid var(--border);
+}
+.cta-band h2 {
+  font-family: var(--font-display); font-size: clamp(24px, 3.5vw, 36px);
+  font-weight: 700; margin-bottom: 14px;
+}
+.cta-band p {
+  font-size: 16px; color: var(--fg-secondary); max-width: 440px;
+  line-height: 1.75; margin-bottom: 32px;
+}
+
+/* ── FOOTER ── */
+.footer {
+  background: var(--surface-dark); color: var(--surface-dark-fg);
+  padding: 48px max(24px, env(safe-area-inset-left, 0px)) 28px;
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+}
+.footer-inner { max-width: 740px; margin: 0 auto; }
+.footer-logo {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  margin-bottom: 20px;
+}
+.footer-logo em { font-style: italic; color: var(--accent); }
+.footer-links { display: flex; gap: 24px; margin-bottom: 24px; }
+.footer-link {
+  font-size: 13px; font-weight: 500;
+  color: var(--surface-dark-muted);
+  cursor: pointer; border: none; background: none; transition: color 0.15s; padding: 0;
+}
+.footer-link:hover { color: var(--surface-dark-fg); }
+.footer-text {
+  font-size: 13px; color: var(--surface-dark-muted);
+  max-width: 380px; line-height: 1.6;
+}
+
+/* ── UTILS ── */
+.fade-in { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+[hidden] { display: none !important; }
+
+@media (max-width: 768px) {
+  .dt-grid { grid-template-columns: 1fr; }
+  .time-grid { grid-template-columns: repeat(3, 1fr); }
+  .nav-links { gap: 2px; }
+  .nav-link { font-size: 12px; padding: 6px 8px; }
+  .hero { min-height: auto; padding: 100px 0 60px; }
+  .exp-item { flex-direction: column; gap: 8px; }
+  .exp-num { font-size: 24px; }
+  .guide-item { flex-direction: column; gap: 8px; }
+}
+</style>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo" onclick="goHome()">Romo<em>Via</em></div>
+  <div class="nav-links">
+    <button class="nav-link active" id="nav-home" onclick="showSection('home')">Domov</button>
+    <button class="nav-link" id="nav-experiences" onclick="showSection('experiences')">Zážitky</button>
+    <button class="nav-link" id="nav-guides" onclick="showSection('guides')">Sprievodcovia</button>
+    <button class="nav-link" id="nav-booking" onclick="showSection('booking')">Rezervácia</button>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div id="page-home">
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-label">Východné Slovensko</div>
+      <h1>Miesto, kam sa chodí za&nbsp;pravdou</h1>
+      <p class="hero-sub">Rómski sprievodcovia vás prevedú svojou osadou. Ukážu vám, ako žijú, navaria vám a ak chcete — nechajú vás prespať. Žiadna inscenácia. Len ľudia a ich realita.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="showSection('experiences')">Pozrieť zážitky</button>
+        <button class="btn btn-outline" onclick="showSection('guides')">Naši sprievodcovia</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Stretnutie s realitou, nie s kulisami</h2>
+    <div class="about-text">
+      <p>Polovica z každej rezervácie ide priamo sprievodcovi a rodine, ktorá vás hostí. Druhá polovica pokrýva prevádzku a rozvoj projektu. Ponúkame tri úrovne zážitku — prechádzku, večeru alebo celú noc — a vy rozhodnete, ako ďaleko chcete zájsť.</p>
+      <p>Skupina má maximálne osem ľudí, pretože malý počet znamená skutočný kontakt. Nie ste publikum — ste hostia u niekoho doma.</p>
+    </div>
+  </section>
+</div>
+
+<!-- EXPERIENCES -->
+<div id="page-experiences" hidden>
+  <section class="section" style="padding-top:100px">
+    <h2>Vyberte si, ako hlboko chcete ísť</h2>
+    <p class="section-desc">Každá úroveň vás pustí bližšie. Prechádzka ukáže, ako osada vyzerá. Večera ukáže, ako v nej žijú. A noc? Tá zmení to, ako o nej premýšľate.</p>
+    <div class="exp-list" id="exp-list"></div>
+    <div id="stops-area"></div>
+  </section>
+</div>
+
+<!-- GUIDES -->
+<div id="page-guides" hidden>
+  <section class="section" style="padding-top:100px">
+    <h2>Žiadny scenár. Žiadna póza.</h2>
+    <p class="section-desc">Sprievodcovia sú miestni — bývajú tu, vyrástli tu, poznajú tu každého. Neprednášajú. Rozprávajú vlastný príbeh.</p>
+    <div class="guide-list" id="guide-list-home"></div>
+  </section>
+</div>
+
+<!-- BOOKING -->
+<div id="page-booking" hidden>
+  <div class="section fade-in" style="padding-top:100px" id="booking-content"></div>
+</div>
+
+<!-- SUCCESS -->
+<div id="page-success" hidden>
+  <div class="success-screen fade-in" id="success-content"></div>
+</div>
+
+<!-- BOTTOM -->
+<div id="bottom-section">
+  <section class="cta-band">
+    <h2>Príďte sa pozrieť. Naozaj.</h2>
+    <p>Celá rezervácia trvá dve minúty. Vyberiete si zážitok, sprievodcu a dátum — o zvyšok sa postaráme my.</p>
+    <button class="btn btn-primary" onclick="showSection('experiences');window.scrollTo({top:0,behavior:'smooth'})">Vybrať si zážitok</button>
+  </section>
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-logo">Romo<em>Via</em></div>
+      <div class="footer-links">
+        <button class="footer-link" onclick="showSection('experiences')">Zážitky</button>
+        <button class="footer-link" onclick="showSection('guides')">Sprievodcovia</button>
+        <button class="footer-link">Kontakt</button>
+        <button class="footer-link">O nás</button>
+      </div>
+      <div class="footer-text">
+        Sociálny podnik na východnom Slovensku.<br>Polovica príjmov ide priamo sprievodcom a ich rodinám.
+        <br><br>&copy; 2026 RomoVia
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+const GUIDES = [
+  {id:1,name:"Maroš",bio:"Poznám tu každý dom a každého v ňom. Cestou vám zahrám, naučím vás pár rómskych slov a poviem veci, o ktorých sa bežne nehovorí.",specialty:"Hudba a príbehy"},
+  {id:2,name:"Erika",bio:"Moja stará mama ma naučila variť skôr, než som vedela čítať. Uvarím vám niečo, čo v žiadnom menu nenájdete — a budete jesť s nami pri stole.",specialty:"Tradičná kuchyňa"},
+  {id:3,name:"Tibor",bio:"Polovicu domov v osade som staval alebo opravoval. Ukážem vám, čo znamená postaviť si život z toho, čo máte — a prečo nás to drží pokope.",specialty:"História osady"}
+];
+
+const EXPERIENCES = [
+  {id:"basic",title:"Prechádzka osadou",duration:"2 hodiny",
+   tiers:[{min:1,max:2,perPerson:20},{min:3,max:4,perPerson:15},{min:5,max:8,perPerson:10}],
+   description:"Dvojhodinová trasa s miestnym sprievodcom. Prejdete komunitnou záhradou, nahliadnete do remeselnej dielne a zastavíte sa na miestach, kde sa odohráva bežný deň osady. Bez príkras.",
+   stops:[{name:"Stretnutie pri bráne",time:"0:00",desc:"Privítanie, prvé informácie o osade"},{name:"Komunitná záhrada",time:"0:20",desc:"Čo sa tu pestuje a kto sa o to stará"},{name:"Remeselná dielňa",time:"0:45",desc:"Remeslo v praxi — ukážka a rozhovor"},{name:"Srdce osady",time:"1:10",desc:"Miesto, kde sa stretávajú rodiny"},{name:"Vyhliadka a rozlúčka",time:"1:40",desc:"Pohľad na okolie, priestor na otázky"}]},
+  {id:"food",title:"Spoločná večera",duration:"3 hodiny",
+   tiers:[{min:1,max:2,perPerson:35},{min:3,max:4,perPerson:25},{min:5,max:8,perPerson:18}],
+   description:"Prechádzka osadou plus večera v rómskej domácnosti. Pomôžete variť, sadnete si za jeden stôl s rodinou a budete jesť jedlo, ktoré nepoznáte z žiadnej reštaurácie.",
+   stops:[{name:"Stretnutie pri bráne",time:"0:00",desc:"Privítanie, prvé informácie o osade"},{name:"Komunitná záhrada",time:"0:20",desc:"Zber surovín na spoločnú večeru"},{name:"Krátka prechádzka",time:"0:40",desc:"Hlavné časti osady a ich príbehy"},{name:"Spoločné varenie",time:"1:15",desc:"V kuchyni s domácou kuchárkou"},{name:"Večera s rodinou",time:"1:45",desc:"Jedlo, rozhovory, žiadny náhlenie"}]},
+  {id:"overnight",title:"Noc v osade",duration:"20 hodín",
+   tiers:[{min:1,max:2,perPerson:55},{min:3,max:4,perPerson:40},{min:5,max:8,perPerson:30}],
+   description:"Celý zážitok — prechádzka, varenie, večera pri ohni a prenocovanie u miestnej rodiny. Ráno sa zobudíte do zvukov osady. Je to niečo, na čo sa nedá pripraviť.",
+   stops:[{name:"Príchod a ubytovanie",time:"16:00",desc:"Privítanie rodinou, usadenie sa"},{name:"Prechádzka osadou",time:"16:30",desc:"Prehliadka s miestnym sprievodcom"},{name:"Príprava večere",time:"18:00",desc:"Spoločné varenie v domácej kuchyni"},{name:"Večera a hudba",time:"19:00",desc:"Jedlo, piesne, rozhovory pri ohni"},{name:"Raňajky a rozlúčka",time:"8:00",desc:"Ranná káva, posledné slová"}]}
+];
+
+function getPerPerson(exp, guests) {
+  const tier = exp.tiers.find(t => guests >= t.min && guests <= t.max);
+  return tier ? tier.perPerson : exp.tiers[exp.tiers.length - 1].perPerson;
+}
+function calcTotal(exp, guests) { return getPerPerson(exp, guests) * guests; }
+
+const MONTHS_SK = ["Január","Február","Marec","Apríl","Máj","Jún","Júl","August","September","Október","November","December"];
+const DAYS_SK = ["Ne","Po","Ut","St","Št","Pi","So"];
+const TIME_SLOTS = ["9:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00"];
+
+let state = {
+  selectedExp: null, selectedGuide: null, selectedDate: null, selectedTime: null,
+  guests: 2, calMonth: new Date().getMonth(), calYear: new Date().getFullYear(),
+  bookingStep: 0, formName: "", formEmail: "", formPhone: "", formNote: ""
+};
+
+function showSection(name) {
+  document.querySelectorAll('[id^="page-"]').forEach(el => el.hidden = true);
+  document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+  const bottom = document.getElementById('bottom-section');
+
+  if (name === 'home') {
+    document.getElementById('page-home').hidden = false;
+    bottom.hidden = false;
+    document.getElementById('nav-home').classList.add('active');
+  } else if (name === 'experiences') {
+    document.getElementById('page-experiences').hidden = false;
+    bottom.hidden = true;
+    document.getElementById('nav-experiences').classList.add('active');
+    renderExperiences();
+  } else if (name === 'guides') {
+    document.getElementById('page-guides').hidden = false;
+    bottom.hidden = true;
+    document.getElementById('nav-guides').classList.add('active');
+    renderGuidesPage();
+  } else if (name === 'booking') {
+    document.getElementById('page-booking').hidden = false;
+    bottom.hidden = true;
+    document.getElementById('nav-booking').classList.add('active');
+    if (state.bookingStep === 0) state.bookingStep = 1;
+    renderBooking();
+  } else if (name === 'success') {
+    document.getElementById('page-success').hidden = false;
+    bottom.hidden = true;
+    renderSuccess();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goHome() {
+  Object.assign(state, { selectedExp:null, selectedGuide:null, selectedDate:null, selectedTime:null, guests:2, bookingStep:0, formName:"", formEmail:"", formPhone:"", formNote:"" });
+  showSection('home');
+}
+
+function renderExperiences() {
+  const list = document.getElementById('exp-list');
+  list.innerHTML = EXPERIENCES.map((exp, i) => `
+    <div class="exp-item ${state.selectedExp === exp.id ? 'selected' : ''}" onclick="selectExp('${exp.id}')">
+      <div class="exp-num">0${i + 1}</div>
+      <div class="exp-body">
+        <div class="exp-title">${exp.title}</div>
+        <div class="exp-meta">${exp.duration}</div>
+        <div class="exp-desc">${exp.description}</div>
+        <div class="exp-price">od ${exp.tiers[exp.tiers.length-1].perPerson} € <span>/ osoba</span></div>
+        <div class="exp-tiers">${exp.tiers.map(t => `${t.min}–${t.max} os. → ${t.perPerson} €`).join(' · ')}</div>
+      </div>
+    </div>
+  `).join('');
+
+  const stopsArea = document.getElementById('stops-area');
+  if (state.selectedExp) {
+    const exp = EXPERIENCES.find(e => e.id === state.selectedExp);
+    stopsArea.innerHTML = `
+      <div class="stops-wrap fade-in">
+        <h3 style="font-family:var(--font-display);font-size:18px;font-weight:700;margin-bottom:16px">Trasa — ${exp.title}</h3>
+        ${exp.stops.map(s => `
+          <div class="stop-item">
+            <div class="stop-time">${s.time}</div>
+            <div><div class="stop-name">${s.name}</div><div class="stop-desc">${s.desc}</div></div>
+          </div>
+        `).join('')}
+        <button class="btn btn-primary" style="margin-top:28px" onclick="startBooking()">Rezervovať tento zážitok</button>
+      </div>`;
+  } else { stopsArea.innerHTML = ''; }
+}
+
+function selectExp(id) { state.selectedExp = id; renderExperiences(); }
+function startBooking() { state.bookingStep = 1; showSection('booking'); }
+
+function renderGuidesPage() {
+  document.getElementById('guide-list-home').innerHTML = GUIDES.map(g => `
+    <div class="guide-item" onclick="selectGuideAndBook(${g.id})">
+      <div class="guide-initial">${g.name[0]}</div>
+      <div class="guide-body">
+        <div class="guide-name">${g.name}</div>
+        <div class="guide-spec">${g.specialty}</div>
+        <div class="guide-bio">${g.bio}</div>
+      </div>
+    </div>
+  `).join('');
+}
+function selectGuideAndBook(id) { state.selectedGuide = id; }
+
+function renderBooking() {
+  const el = document.getElementById('booking-content');
+  const step = state.bookingStep;
+  let html = '';
+  if (step > 1) html += `<button class="btn-back" onclick="prevStep()">← Späť</button>`;
+  html += `<div class="step-text"><em>${step}</em> / 4</div>`;
+
+  if (step === 1) {
+    html += `<div class="fade-in">
+      <h2 style="margin-bottom:32px">Vyberte si sprievodcu</h2>
+      <div class="guide-list">
+        ${GUIDES.map(g => `
+          <div class="guide-item ${state.selectedGuide === g.id ? 'selected' : ''}" onclick="pickGuide(${g.id})">
+            <div class="guide-initial">${g.name[0]}</div>
+            <div class="guide-body">
+              <div class="guide-name">${g.name}</div>
+              <div class="guide-spec">${g.specialty}</div>
+              <div class="guide-bio">${g.bio}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+      ${state.selectedGuide ? '<button class="btn btn-primary" style="margin-top:32px" onclick="nextStep()">Pokračovať</button>' : ''}
+    </div>`;
+  } else if (step === 2) {
+    html += `<div class="fade-in">
+      <h2 style="margin-bottom:32px">Zvoľte dátum a čas</h2>
+      <div class="dt-grid">
+        <div class="cal-wrap" id="calendar-area"></div>
+        <div id="time-area"></div>
+      </div>
+      <div id="datetime-continue"></div>
+    </div>`;
+  } else if (step === 3) {
+    const exp = EXPERIENCES.find(e => e.id === state.selectedExp);
+    const guide = GUIDES.find(g => g.id === state.selectedGuide);
+    const pp = exp ? getPerPerson(exp, state.guests) : 0;
+    const total = exp ? calcTotal(exp, state.guests) : 0;
+    html += `<div class="fade-in">
+      <h2 style="margin-bottom:32px">Vaše údaje</h2>
+      <div style="max-width:460px">
+        <div class="form-group"><label class="form-label">Meno a priezvisko</label><input class="form-input" placeholder="Ján Novák" value="${state.formName}" oninput="state.formName=this.value;checkForm()"></div>
+        <div class="form-group"><label class="form-label">E-mail</label><input class="form-input" type="email" placeholder="jan@email.sk" value="${state.formEmail}" oninput="state.formEmail=this.value;checkForm()"></div>
+        <div class="form-group"><label class="form-label">Telefón</label><input class="form-input" type="tel" placeholder="+421 9XX XXX XXX" value="${state.formPhone}" oninput="state.formPhone=this.value;checkForm()"></div>
+        <div class="form-group"><label class="form-label">Poznámka (voliteľné)</label><textarea class="form-input" rows="3" placeholder="Alergie, špeciálne požiadavky..." oninput="state.formNote=this.value">${state.formNote}</textarea></div>
+      </div>
+      <div class="summary-box" style="max-width:460px">
+        <div class="summary-head">Súhrn rezervácie</div>
+        <div class="summary-row"><span class="summary-label">Zážitok</span><span>${exp ? exp.title : '—'}</span></div>
+        <div class="summary-row"><span class="summary-label">Sprievodca</span><span>${guide ? guide.name : '—'}</span></div>
+        <div class="summary-row"><span class="summary-label">Dátum</span><span>${state.selectedDate}. ${MONTHS_SK[state.calMonth]} ${state.calYear}</span></div>
+        <div class="summary-row"><span class="summary-label">Čas</span><span>${state.selectedTime}</span></div>
+        <div class="summary-row"><span class="summary-label">Hostia</span><span>${state.guests}× po ${pp} €</span></div>
+        <div class="summary-total">${total} € <span>celkom</span></div>
+      </div>
+      <div id="submit-area"></div>
+    </div>`;
+  } else if (step === 4) {
+    const exp = EXPERIENCES.find(e => e.id === state.selectedExp);
+    const guide = GUIDES.find(g => g.id === state.selectedGuide);
+    const pp = exp ? getPerPerson(exp, state.guests) : 0;
+    const total = exp ? calcTotal(exp, state.guests) : 0;
+    const isDemo = !getStripeLink(state.selectedExp, state.guests) || getStripeLink(state.selectedExp, state.guests).includes('PLACEHOLDER');
+    html += `<div class="fade-in">
+      <h2 style="margin-bottom:16px">Platba</h2>
+      <p style="font-size:15px;color:var(--fg-secondary);max-width:500px;line-height:1.75;margin-bottom:32px">
+        Budete presmerovaní na zabezpečenú platobnú bránu Stripe.
+        Platíte kartou — Visa, Mastercard, Apple Pay aj Google Pay.
+      </p>
+      <div class="summary-box" style="max-width:500px">
+        <div class="summary-head">Súhrn objednávky</div>
+        <div class="summary-row"><span class="summary-label">Zážitok</span><span>${exp ? exp.title : '—'}</span></div>
+        <div class="summary-row"><span class="summary-label">Sprievodca</span><span>${guide ? guide.name : '—'}</span></div>
+        <div class="summary-row"><span class="summary-label">Dátum</span><span>${state.selectedDate}. ${MONTHS_SK[state.calMonth]} ${state.calYear}</span></div>
+        <div class="summary-row"><span class="summary-label">Čas</span><span>${state.selectedTime}</span></div>
+        <div class="summary-row"><span class="summary-label">Meno</span><span>${state.formName}</span></div>
+        <div class="summary-row"><span class="summary-label">E-mail</span><span>${state.formEmail}</span></div>
+        <div class="summary-row"><span class="summary-label">Hostia</span><span>${state.guests}× po ${pp} €</span></div>
+        <div class="summary-total">${total} € <span>celkom</span></div>
+      </div>
+      <div style="max-width:500px;margin-top:24px">
+        <button class="btn btn-primary" style="width:100%;padding:16px;font-size:15px;justify-content:center" onclick="redirectToStripe()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          Zaplatiť ${total} €
+        </button>
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:12px;color:var(--fg-muted)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Zabezpečené šifrovaním · Powered by Stripe
+        </div>
+        ${isDemo ? '<div style="margin-top:14px;padding:14px;background:var(--accent-soft);font-size:13px;color:var(--accent);text-align:center">Demo režim — Stripe linky ešte nie sú nastavené. Po kliknutí sa zobrazí potvrdzujúca stránka.</div>' : ''}
+      </div>
+      <div style="max-width:500px;margin-top:32px;padding:20px;border:1px solid var(--border);font-size:13px;color:var(--fg-secondary);line-height:1.7">
+        <strong style="color:var(--fg)">Kam idú vaše peniaze?</strong><br>
+        Polovica ide priamo sprievodcovi a rodine, ktorá vás hostí.<br>
+        Zvyšok pokrýva prevádzku, poistenie a ďalší rozvoj projektu.
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = html;
+  if (step === 2) { renderCalendar(); renderTimeArea(); }
+  if (step === 3) checkForm();
+}
+
+function pickGuide(id) { state.selectedGuide = id; renderBooking(); }
+function nextStep() { state.bookingStep++; renderBooking(); window.scrollTo({top:0,behavior:'smooth'}); }
+function prevStep() { state.bookingStep = Math.max(1, state.bookingStep - 1); renderBooking(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+function renderCalendar() {
+  const area = document.getElementById('calendar-area');
+  if (!area) return;
+  const firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
+  const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+  const today = new Date();
+  const tD = today.getDate(), tM = today.getMonth(), tY = today.getFullYear();
+
+  let cells = DAYS_SK.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+  for (let i = 0; i < firstDay; i++) cells += `<div class="cal-day empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const past = new Date(state.calYear, state.calMonth, d) < new Date(tY, tM, tD);
+    const sel = state.selectedDate === d;
+    const isToday = d === tD && state.calMonth === tM && state.calYear === tY;
+    cells += `<button class="cal-day ${sel?'selected':''} ${isToday?'today':''}" ${past?'disabled':''} onclick="pickDate(${d})">${d}</button>`;
+  }
+  area.innerHTML = `
+    <div class="cal-head">
+      <button class="cal-nav-btn" onclick="calPrev()">‹</button>
+      <div class="cal-month-label">${MONTHS_SK[state.calMonth]} ${state.calYear}</div>
+      <button class="cal-nav-btn" onclick="calNext()">›</button>
+    </div>
+    <div class="cal-grid">${cells}</div>`;
+}
+function calPrev() { if (state.calMonth===0){state.calMonth=11;state.calYear--}else state.calMonth--; state.selectedDate=null;state.selectedTime=null; renderCalendar();renderTimeArea(); }
+function calNext() { if (state.calMonth===11){state.calMonth=0;state.calYear++}else state.calMonth++; state.selectedDate=null;state.selectedTime=null; renderCalendar();renderTimeArea(); }
+function pickDate(d) { state.selectedDate=d;state.selectedTime=null; renderCalendar();renderTimeArea(); }
+
+function renderTimeArea() {
+  const area = document.getElementById('time-area');
+  const cont = document.getElementById('datetime-continue');
+  if (!area) return;
+  if (!state.selectedDate) { area.innerHTML=''; if(cont) cont.innerHTML=''; return; }
+
+  const slots = state.selectedExp === 'overnight' ? TIME_SLOTS.filter(t => t === '16:00') : TIME_SLOTS;
+  const exp = EXPERIENCES.find(e => e.id === state.selectedExp);
+  const priceInfo = exp ? `<div style="margin-top:20px;padding:14px;background:var(--accent-soft);font-size:14px">
+    <strong>${getPerPerson(exp, state.guests)} € / osoba</strong> × ${state.guests} = <strong>${calcTotal(exp, state.guests)} €</strong>
+    <div style="font-size:12px;color:var(--fg-muted);margin-top:4px">Polovica ide priamo sprievodcovi a rodine</div>
+  </div>` : '';
+
+  area.innerHTML = `<div class="fade-in">
+    <div class="slot-label">Dostupné časy — ${state.selectedDate}. ${MONTHS_SK[state.calMonth]}</div>
+    <div class="time-grid">${slots.map(t => `<button class="time-slot ${state.selectedTime===t?'selected':''}" onclick="pickTime('${t}')">${t}</button>`).join('')}</div>
+    <div style="margin-top:24px">
+      <div class="slot-label">Počet hostí</div>
+      <div class="guests-row">
+        <button class="guest-btn" onclick="changeGuests(-1)">−</button>
+        <div class="guest-count">${state.guests}</div>
+        <button class="guest-btn" onclick="changeGuests(1)">+</button>
+      </div>
+    </div>
+    ${priceInfo}
+  </div>`;
+
+  if (cont) cont.innerHTML = state.selectedDate && state.selectedTime
+    ? '<button class="btn btn-primary" style="margin-top:32px" onclick="nextStep()">Pokračovať</button>' : '';
+}
+function pickTime(t) { state.selectedTime=t; renderTimeArea(); renderCalendar(); }
+function changeGuests(d) { state.guests=Math.max(1,Math.min(8,state.guests+d)); renderTimeArea(); }
+
+function checkForm() {
+  const area = document.getElementById('submit-area');
+  if (!area) return;
+  area.innerHTML = (state.formName && state.formEmail && state.formPhone)
+    ? '<button class="btn btn-primary" style="margin-top:24px" onclick="submitBooking()">Prejsť na platbu</button>' : '';
+}
+
+/*
+ * STRIPE PAYMENT LINKS
+ *
+ * Vytvor si účet na stripe.com a pre každú kombináciu
+ * zážitku + cenového pásma vytvor Payment Link.
+ * Vlož URL nižšie namiesto PLACEHOLDER hodnôt.
+ *
+ * 9 produktov:
+ *   Prechádzka 1–2 os. (20 €), 3–4 os. (15 €), 5–8 os. (10 €)
+ *   Večera 1–2 os. (35 €), 3–4 os. (25 €), 5–8 os. (18 €)
+ *   Noc 1–2 os. (55 €), 3–4 os. (40 €), 5–8 os. (30 €)
+ */
+
+const STRIPE_LINKS = {
+  "basic_1-2":    "https://buy.stripe.com/PLACEHOLDER_basic_1-2",
+  "basic_3-4":    "https://buy.stripe.com/PLACEHOLDER_basic_3-4",
+  "basic_5-8":    "https://buy.stripe.com/PLACEHOLDER_basic_5-8",
+  "food_1-2":     "https://buy.stripe.com/PLACEHOLDER_food_1-2",
+  "food_3-4":     "https://buy.stripe.com/PLACEHOLDER_food_3-4",
+  "food_5-8":     "https://buy.stripe.com/PLACEHOLDER_food_5-8",
+  "overnight_1-2":"https://buy.stripe.com/PLACEHOLDER_overnight_1-2",
+  "overnight_3-4":"https://buy.stripe.com/PLACEHOLDER_overnight_3-4",
+  "overnight_5-8":"https://buy.stripe.com/PLACEHOLDER_overnight_5-8",
+};
+
+function getStripeLink(expId, guests) {
+  const exp = EXPERIENCES.find(e => e.id === expId);
+  if (!exp) return null;
+  const tier = exp.tiers.find(t => guests >= t.min && guests <= t.max);
+  if (!tier) return null;
+  const key = `${expId}_${tier.min}-${tier.max}`;
+  const baseUrl = STRIPE_LINKS[key];
+  if (!baseUrl) return null;
+  const params = new URLSearchParams({
+    quantity: guests,
+    prefilled_email: state.formEmail,
+    client_reference_id: `${expId}_${state.selectedDate}-${state.calMonth+1}-${state.calYear}_${state.selectedTime}_guide${state.selectedGuide}`
+  });
+  return `${baseUrl}?${params.toString()}`;
+}
+
+function submitBooking() { state.bookingStep = 4; renderBooking(); }
+
+function redirectToStripe() {
+  const link = getStripeLink(state.selectedExp, state.guests);
+  if (link && !link.includes('PLACEHOLDER')) { window.location.href = link; }
+  else { showSection('success'); }
+}
+
+function renderSuccess() {
+  const el = document.getElementById('success-content');
+  const exp = EXPERIENCES.find(e => e.id === state.selectedExp);
+  const guide = GUIDES.find(g => g.id === state.selectedGuide);
+  const pp = exp ? getPerPerson(exp, state.guests) : 0;
+  const total = exp ? calcTotal(exp, state.guests) : 0;
+  el.innerHTML = `
+    <div class="success-rule"></div>
+    <h2 style="font-family:var(--font-display);font-size:clamp(24px,3.5vw,36px);font-weight:700;margin-bottom:12px">Máme to.</h2>
+    <p style="font-size:16px;color:var(--fg-secondary);max-width:420px;line-height:1.75;margin-bottom:32px">Potvrdenie príde na váš e-mail do 24 hodín. Sprievodca o vás bude vedieť a bude sa tešiť.</p>
+    <div class="summary-box" style="max-width:460px;width:100%;text-align:left">
+      <div class="summary-row"><span class="summary-label">Zážitok</span><span>${exp ? exp.title : '—'}</span></div>
+      <div class="summary-row"><span class="summary-label">Sprievodca</span><span>${guide ? guide.name : '—'}</span></div>
+      <div class="summary-row"><span class="summary-label">Dátum</span><span>${state.selectedDate}. ${MONTHS_SK[state.calMonth]} ${state.calYear}</span></div>
+      <div class="summary-row"><span class="summary-label">Čas</span><span>${state.selectedTime}</span></div>
+      <div class="summary-row"><span class="summary-label">Počet hostí</span><span>${state.guests}× po ${pp} €</span></div>
+      <div class="summary-total">${total} € <span>celkom</span></div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:32px" onclick="goHome()">Späť na úvod</button>`;
+}
+
+showSection('home');
+</script>
+
+</body></html>
